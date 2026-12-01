@@ -168,3 +168,39 @@ After the confirmatory run, I, C1 and C2 are scored once on the old tests, as in
   | Nov to Dec | Development runs |
   | By 15 Jan 2027 | Part 2 fixed; confirmatory models trained; T2 and T3 scored |
   | 1 to 10 Feb 2027 | The window's passes downloaded; T1 scored once |
+
+## Amendment 1 (1 Dec 2026): T1's truth, baselines, interval and reports
+
+**Status:** recorded on 1 Dec 2026, before any T1 score, with the team leader's approval. No window pass has been downloaded or measured. Of the window's logger files, only file names, dates, row counts and column names were read.
+
+**Why.** On 18 Nov 2026 the department changed the major tab's "Update Date" from one date (m/d/yyyy) to a week of text ("23rd of November 2026 to 29th of November 2026"); the medium tab kept one date. The logger failed from 18 to 21 Nov and was fixed on 22 Nov (logger PR #11), so the status files of 18 to 21 Nov (both tabs) and of 24 Nov (major) do not exist. The T1 scorer read "Update Date" as one date and skipped every other row without a message, so 67 of the 103 reservoirs (the major tab) would have had no truth after 17 Nov. This was found on 1 Dec 2026 while preparing an outside code review, which also raised the other points below (`DEV-6.md`, "Outside review of the T1 scorer").
+
+1. **The sheet of a day** is the status file saved for that day (`reservoir-status/major/` or `/medium/`, named by its day). Its day must agree with the sheet:
+   - a one-date "Update Date" must equal it;
+   - a week "Update Date" must contain it, and the latest reading "Date" in the sheet must equal it.
+
+   A file that fails these checks, or any other date format, stops the scorer: nothing is skipped without a message.
+2. **Missing sheets** are handled as written in T1 (the mean of the day before and the day after, else the one that exists, else the date is not scored), with the status files only. The report tabs and the daily-input tab are not used.
+   - A reservoir whose row in an existing sheet has no usable effective storage is treated as if that sheet were missing for that reservoir.
+   - Known holes now: 18 Nov (17 Nov only), 19 and 20 Nov (none), 21 Nov (22 Nov only), major 24 Nov (23 and 25 Nov).
+3. **The baselines' "history storage"** is the storage matched to the history passes, as in rule 3 and every earlier report. When no history pass lies within 15 days of the day of the year, the seasonal baseline uses the median of all the history-pass storage. The day of the year wraps at 365, as in the code tried on 7 Nov.
+4. **The Hodges-Lehmann interval** is the exact signed-rank interval, from the k-th smallest to the k-th largest Walsh average, where k − 1 is the largest rank sum whose lower tail is at most 2.5%. The code used one Walsh average too far in at each end before 1 Dec. The estimates and every rule are unchanged; intervals reported before 1 Dec are slightly too narrow (at about 100 reservoirs, unchanged to 3 decimals).
+5. **What is reported with T1** (definitions now fixed; not rules):
+   - share better: the reservoirs where C1's error is below I's, over all scored reservoirs (a tie is not better);
+   - the near-full subset: the scored dates with truth at 85% of capacity or more, pooled over reservoirs (median signed and median absolute error, number of dates and of reservoirs);
+   - size classes by capacity: under 5, 5 to under 30, and 30 million m3 or more (median error per pipeline and number of reservoirs);
+   - the left-out reservoirs with their reasons;
+   - the second orbit: not used by I or C1.
+6. **How it runs:**
+   - the window passes' radar gap is decided from the exact count of gap pixels inside the outline, in VV and VH (zero or not), not from a rounded share;
+   - the final model measures the history and window passes too, for the "final model on the same dates" report;
+   - the scorer checks its inputs before scoring:
+     - the history ends by 31 Oct 2026;
+     - 103 reservoirs, one areas file each;
+     - main orbit 27, except Tabbowa 19 and Thumpankerny 121;
+     - a window file for every reservoir;
+   - it records its inputs (file hashes), library versions and the code commit;
+   - it writes each real run to a new folder and never overwrites one;
+   - it stops instead of installing packages.
+
+Nothing else in part 1 changes.

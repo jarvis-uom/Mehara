@@ -91,8 +91,13 @@ def hodges_lehmann(d, conf=0.95):
     for k in range(1, n + 1):
         c = c + np.concatenate([np.zeros(k), c[:-k]])
     cdf = np.cumsum(c) / 2.0 ** n
-    ka = int(np.searchsorted(cdf, (1 - conf) / 2, side="right"))  # P(T <= ka - 1) <= alpha / 2
-    return float(np.median(w)), float(w[ka]), float(w[m - ka - 1])
+    # k = ka: the largest k with P(T <= k - 1) <= alpha / 2; the interval runs from the k-th smallest to the k-th
+    # largest Walsh average. Until 1 Dec 2026 this returned w[ka] and w[m - ka - 1], one place too far in at each end
+    # (PROTOCOL-6 amendment 1). With too few values for this level (ka == 0) there is no interval.
+    ka = int(np.searchsorted(cdf, (1 - conf) / 2, side="right"))
+    if ka == 0:
+        return float(np.median(w)), float("nan"), float("nan")
+    return float(np.median(w)), float(w[ka - 1]), float(w[m - ka])
 
 
 def fmt_hl(hl, unit=""):
