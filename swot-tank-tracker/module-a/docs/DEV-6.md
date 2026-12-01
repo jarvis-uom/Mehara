@@ -475,3 +475,42 @@ What it shows:
 - With one or two years of history, the season says too little about a reservoir's storage to correct the curve: the seasonal value alone is off by 14 points, against 5.6 for the curve. Storage differs too much from year to year.
 - The limit stated before the run stands: part 2 would have 6 years of history, so a seasonal value could be worth more there. That cannot be tested on development data, and by the fixed stop it is not tried before T1. It can be looked at after February, on data that T1 does not use.
 - Near full, the remaining error needs information the area does not carry: water height (Module B).
+
+## Note (15 Nov 2026): one reservoir's records inside the T1 window were read
+
+While a question about gauge readings was answered, the logger's rows of Mahakandarawa for 24 Oct to 15 Nov 2026 were read (gauge depth and storage; `reservoir-status/major/`). So the window's truth was seen for one reservoir and 15 of its days. No pass of the window was downloaded or measured, no pipeline output was compared with these rows, and nothing was chosen from them. The gauge checks made the same day (Nachchaduwa, Huruluwewa and Manankattiya, the passes of 11 and 23 Oct) use days up to 31 Oct only.
+
+## Outside review of the T1 scorer (1 Dec 2026) and PROTOCOL-6 amendment 1
+
+**Why.** While a review pack was being prepared on 1 Dec, the scorer was found to skip every row whose "Update Date" is not one m/d/yyyy date. Since 18 Nov the department's major tab writes a week there ("23rd of November 2026 to 29th of November 2026"). So 67 of the 103 reservoirs (the major tab; the other 36 are on the medium tab) would have had no truth after 17 Nov, without a message: the no-truth guard stays silent because they have earlier rows.
+
+**The review.** An outside review used a folder outside the project with the scorer, its helpers, the logger's code, both protocols and a description of the files' formats. It had no data. It returned 15 findings. Each was checked against the real files, reading only names, dates and counts:
+
+| Finding | Verdict | What was done |
+|---|---|---|
+| T01 the week-text "Update Date" (blocker) | Real | Amendment 1 (1); `status_day()` confirms each sheet's day, anything else stops |
+| T02 `--check-truth` | Partly real: the history ends 30 Oct, so only pre-window values were ever compared | Compares days to 31 Oct only, prints counts, names and dates; new `--audit` (dates and counts only) |
+| T03 window records in the curves | Not real for our data: `storage_daily.csv` ends 30 Oct 2026 | A guard: stop if the history goes past 31 Oct |
+| T04 the cohort | Not happening (103 reservoirs, one file each, orbits as the protocol) | `cohort()` checks it; the split file is read only by `--dev`; a missing window file stops |
+| T05 the baselines' "history storage" | An interpretation | Amendment 1 (3): history-pass storage, as always |
+| T06 the Hodges-Lehmann interval (blocker) | Real, tiny effect | `score_run5.hodges_lehmann()`: one Walsh average too far in at each end; fixed (for 1 to 6: 1.5 to 5.5 before, 1 to 6 now) |
+| T07, T08 missing reports | Real | Share better, near full, size classes, left-out reasons; `--final-history`/`--final-window` for the final model |
+| T09 silent drops | Real | Counts by reason: sheets, rows, window passes, how each date got its truth |
+| T10, T11, T15 the logger | Real | Logger PR (always save the raw sheet, refuse future dates, a staleness alert, README count) |
+| T12 the missing days | A decision | Amendment 1 (2): status sheets only; 19 and 20 Nov have no truth (chosen 1 Dec) |
+| T13 capacity and the gap flag | Answered: the same capacity field as rule 3 | Amendment 1 (6): the window gap from exact pixel counts |
+| T14 repeatability | Real: `kernel3/retrain.py` installs missing packages; outputs overwritten | Stops instead of installing; records hashes, versions and the commit; each real run in a new folder |
+
+**Amendment 1** (commit be49c36, before any T1 score) fixes the sheet of a day, the missing days, the baselines' meaning, the interval, the T1 reports and how it runs.
+
+**Checks after the change:**
+- `--dev` gives the same numbers as on 7 Nov on every old column and line: I 6.712, C1 5.815, seasonal 14.751, no model 20.539, both p-values, HL 0.329 and its interval 0.185 to 0.751 (unchanged to 3 decimals). New lines: C1 better at 66% of reservoirs; near full (1,134 dates at 93 reservoirs) I −9.2 signed and 11.2 absolute, C1 −6.3 and 8.2; size classes under 5 million m3 (39 reservoirs) 13.7 and 12.4, 5 to 30 (33) 5.5 and 5.5, 30 or more (28) 2.8 and 2.3.
+- `--audit` on 1 Dec: all 33 major and 34 medium sheets confirmed (one-date and week sheets); no sheet for 18 to 21 Nov (both tabs) or 24 Nov (major); all 103 reservoirs have rows; on 2 days one medium reservoir had no usable value (the fallback covers it).
+- `scripts/test_score_t1.py` (made-up sheets and passes only) runs the real mode end to end: the missing days behave as amended, a second run goes to a new folder, a stale sheet and a missing window file stop the scorer. Re-run it before February.
+
+**Earlier intervals.** Every Hodges-Lehmann interval reported before 1 Dec used the same function, so each was one Walsh average too narrow at each end. That includes run 5's rule 1 (15 scenes), batch 3's scene checks (10 scenes) and the curve study (103 reservoirs). No estimate or decision changes. Near 100 reservoirs the change is invisible; over 10 to 15 scenes the intervals are slightly wider. Recompute them where they are next reported.
+
+**For February:**
+- export the window passes with `radar_gap_pixels_both` (an exact count);
+- measure the history and window passes with the final model, for the final-model report;
+- run `--audit` now and then (dates only).
